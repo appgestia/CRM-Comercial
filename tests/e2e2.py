@@ -15,8 +15,8 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_selector('#view h1'); ev=pg.evaluate
     # búsqueda, filtros, orden y paginación en clientes
     pg.evaluate("location.hash='#clientes'"); pg.wait_for_selector('#lst table')
-    n0=pg.locator('#lst tbody tr').count(); chk(n0==12,'paginación 12 filas (%d)'%n0); chk('Mostrando' not in pg.inner_text('#lst') and '1–12 de' in pg.inner_text('#lst'),'contador de paginación')
-    pg.click('[data-act="pag"][data-p="2"]'); chk('13–' in pg.inner_text('#lst'),'página 2')
+    n0=pg.locator('#lst tbody tr').count(); chk(5<=n0<=14,'filas por página adaptadas al alto (%d)'%n0); chk('1–%d de'%n0 in pg.inner_text('#lst'),'contador de paginación'); chk(pg.evaluate('document.documentElement.scrollHeight<=innerHeight'),'sin scroll vertical en la lista')
+    pg.click('[data-act="pag"][data-p="2"]'); chk('%d–'%(n0+1) in pg.inner_text('#lst'),'página 2')
     pg.fill('.srch input','molinos'); pg.wait_for_timeout(200); chk(pg.locator('#lst tbody tr').count()==1,'búsqueda por nombre')
     pg.fill('.srch input',''); pg.click('th[data-k="n"]'); first=pg.locator('#lst tbody tr:first-child b').first.inner_text(); pg.click('th[data-k="n"]'); chk(first!=pg.locator('#lst tbody tr:first-child b').first.inner_text(),'orden asc/desc')
     pg.select_option('[data-bind="f.cli.est"]','prospectos'); chk(all('Prospecto' in t for t in pg.locator('#lst tbody tr td:nth-child(2)').all_inner_texts()),'filtro prospectos')
@@ -33,10 +33,10 @@ with sync_playwright() as p:
         pg.click('[data-act="cli-tab"][data-t="%s"]'%t); pg.wait_for_timeout(80)
     # pipeline: drag & drop real
     pg.evaluate("location.hash='#pipeline'"); pg.wait_for_selector('.kc[draggable=true]')
-    card=pg.locator('.kcol[data-eta="ET1"] .kc').first; oid=card.get_attribute('data-id'); dnd(card,pg.locator('.kcol[data-eta="ET3"] .kl')); pg.wait_for_timeout(300)
+    card=pg.locator('.kcol[data-eta="ET1"] .kc').first; oid=card.get_attribute('data-id'); dnd(card,pg.locator('.kcol[data-eta="ET3"]')); pg.wait_for_timeout(300)
     chk(ev("IDX.opp['%s'].etapaId"%oid)=='ET3','drag & drop mueve la oportunidad')
     # soltar en Ganado abre modal de cierre
-    card=pg.locator('.kcol[data-eta="ET2"] .kc').first; oid2=card.get_attribute('data-id'); dnd(card,pg.locator('.kcol[data-eta="ET7"] .kl')); pg.wait_for_selector('#frm')
+    card=pg.locator('.kcol[data-eta="ET2"] .kc').first; oid2=card.get_attribute('data-id'); dnd(card,pg.locator('.kcol[data-eta="ET7"]')); pg.wait_for_selector('#frm')
     chk('ganada' in pg.inner_text('.md h2').lower(),'modal de cierre ganado'); pg.fill('input[name=importe]','1.234.567'); pg.click('#okb'); pg.wait_for_timeout(300)
     chk(ev("IDX.opp['%s'].estado"%oid2)=='ganada' and ev("IDX.opp['%s'].importe"%oid2)==1234567,'cierre ganado con importe final')
     # botón mover (alternativa táctil)
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     except Exception as e: chk('reasignar' in str(e).lower(),'desactivar con datos exige reasignar')
     dest=ev("S.usuarios.find(u=>u.rol==='vendedor'&&u.id!=='%s').id"%uid); ev("setUsuarioActivo('%s',false,'%s')"%(uid,dest)); chk(ev("S.oportunidades.filter(o=>o.responsableId==='%s'&&o.estado==='abierta').length"%uid)==0,'reasignación de oportunidades')
     # ajustes: etapas
-    ev("entrarComo(S.usuarios[0].id)"); pg.evaluate("location.hash='#ajustes'"); pg.wait_for_selector('#aj-etapas')
+    ev("entrarComo(S.usuarios[0].id)"); pg.evaluate("location.hash='#ajustes'"); pg.wait_for_selector('[data-act="aj-tab"]')
     ev("guardarEtapa({nombre:'Calificado',prob:40,color:'#112233'})"); idx=ev("S.config.etapas.map(e=>e.nombre)"); chk(idx[-3]=='Calificado' and idx[-1]=='Perdido','nueva etapa antes de los cierres')
     try: ev("borrarEtapa('ET1')"); chk(False,'no debe borrar etapa con oportunidades')
     except Exception as e: chk('Movelas' in str(e) or 'oportunidades' in str(e),'etapa con oportunidades no se borra')

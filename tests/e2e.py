@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_selector('#view h1')
     ev=lambda js: pg.evaluate(js)
     # ---- empezar de cero (vaciar) para controlar los números
-    pg.evaluate("location.hash='#ajustes'"); pg.wait_for_selector('#aj-datos')
+    pg.evaluate("location.hash='#ajustes'"); pg.wait_for_selector('[data-act="aj-tab"]'); pg.click('[data-act="aj-tab"][data-t="datos"]'); pg.wait_for_selector('[data-act="datos-vaciar"]')
     pg.click('[data-act="datos-vaciar"]'); pg.wait_for_selector('#frm')
     pg.check('input[name=ok]'); pg.click('#okb'); pg.wait_for_timeout(300)
     chk(ev("S.clientes.length")==0 and ev("S.usuarios.length")==1,'vaciar deja base vacía con 1 usuario')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     chk(ev("S.oportunidades[0].etapaId")=='ET4' and ev("S.oportunidades[0].probabilidad")==50,'mover etapa actualiza probabilidad')
     chk(ev("S.eventos.filter(e=>e.tipo==='opp_etapa').length")==1,'cambio de etapa queda en el historial')
     # ---- 7. presupuesto
-    pg.click('summary:has-text("Más")'); pg.click('.mnl [data-act="pre-nuevo"]'); pg.wait_for_selector('.itr')
+    pg.click('summary:has-text("Más")'); pg.click('.mnl [data-act="pre-nuevo"]'); pg.wait_for_selector('#frm'); chk(pg.locator('.panes button').count()==3,'presupuesto en 3 pasos'); pg.click('[data-act="pane"][data-p="items"]'); pg.wait_for_selector('.itr')
     pg.fill('.itr .i-precio','0'); pg.fill('.itr .i-desc',''); pg.click('#okb'); chk('descripción' in pg.inner_text('#err').lower(),'renglón sin descripción rechazado')
     pg.fill('.itr .i-desc','Licencia anual'); pg.fill('.itr .i-cant','2'); pg.fill('.itr .i-precio','500.000'); pg.fill('.itr .i-dto','10')
     pg.click('[data-act="pre-item-add"]'); pg.locator('.itr .i-desc').nth(1).fill('Capacitación'); pg.locator('.itr .i-cant').nth(1).fill('1'); pg.locator('.itr .i-precio').nth(1).fill('100000,50')
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     # ---- 10. resultados reflejados
     pg.evaluate("location.hash='#panel'"); pg.wait_for_timeout(300)
     txt=pg.inner_text('#view'); chk('Ventas ganadas\n1' in txt,'panel muestra 1 venta ganada')
-    pg.evaluate("location.hash='#reportes'"); pg.wait_for_timeout(300); chk('Tasa de conversión' in pg.inner_text('#view') and '100,0%' in pg.inner_text('#view'),'reporte muestra conversión 100%')
+    pg.evaluate("location.hash='#reportes'"); pg.wait_for_timeout(300); chk('Conversión' in pg.inner_text('#view') and '100,0%' in pg.inner_text('#view'),'reporte muestra conversión 100%')
     # reabrir y perder
     pg.evaluate("location.hash='#opp/%s'"%oid); pg.wait_for_timeout(200); pg.click('.fcab [data-act="opp-mover"]'); pg.click('[data-act="opp-reabrir-ok"][data-eta="ET6"]'); pg.wait_for_timeout(200)
     chk(ev("S.oportunidades[0].estado")=='abierta' and ev("S.clientes[0].estado")=='prospecto','reabrir devuelve cliente a prospecto si no hay otras ventas')

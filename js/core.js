@@ -48,16 +48,16 @@ function cuitOk(c){ c=digits(c); if(c.length!==11) return false; const dv=cuitDV
 
 /* ---------- estado y persistencia ---------- */
 function etapasBase(){ return [
-  {id:'ET1',nombre:'Nuevo prospecto',prob:10,tipo:'abierta',color:'#7C8AA5'},
-  {id:'ET2',nombre:'Primer contacto',prob:20,tipo:'abierta',color:'#5B8DEF'},
-  {id:'ET3',nombre:'Contactado',prob:30,tipo:'abierta',color:'#3FA7C4'},
-  {id:'ET4',nombre:'Reunión o demostración',prob:50,tipo:'abierta',color:'#8B6FD6'},
-  {id:'ET5',nombre:'Propuesta enviada',prob:65,tipo:'abierta',color:'#D68A2E'},
-  {id:'ET6',nombre:'En negociación',prob:80,tipo:'abierta',color:'#C65F8B'},
-  {id:'ET7',nombre:'Ganado',prob:100,tipo:'ganada',color:'#1F8F5F'},
-  {id:'ET8',nombre:'Perdido',prob:0,tipo:'perdida',color:'#B4483C'}]; }
+  {id:'ET1',nombre:'Nuevo prospecto',prob:10,tipo:'abierta',color:'#64748B'},
+  {id:'ET2',nombre:'Primer contacto',prob:20,tipo:'abierta',color:'#0EA5E9'},
+  {id:'ET3',nombre:'Contactado',prob:30,tipo:'abierta',color:'#14B8A6'},
+  {id:'ET4',nombre:'Reunión o demostración',prob:50,tipo:'abierta',color:'#6366F1'},
+  {id:'ET5',nombre:'Propuesta enviada',prob:65,tipo:'abierta',color:'#A855F7'},
+  {id:'ET6',nombre:'En negociación',prob:80,tipo:'abierta',color:'#F59E0B'},
+  {id:'ET7',nombre:'Ganado',prob:100,tipo:'ganada',color:'#16A34A'},
+  {id:'ET8',nombre:'Perdido',prob:0,tipo:'perdida',color:'#DC2626'}]; }
 function vacio(){ return {v:1,
-  config:{empresa:'Mi empresa',sub:'',moneda:'$',iva:21,diasVencPresup:15,pagina:12,demo:false,etapaPropuesta:'ET5',
+  config:{empresa:'Mi empresa',sub:'',moneda:'$',iva:21,diasVencPresup:15,demo:false,paleta:2,etapaPropuesta:'ET5',
     etapas:etapasBase(),
     motivosPerdida:['Precio','Eligió a la competencia','Sin presupuesto','Sin respuesta','Postergó la decisión','No era el momento','Otro'],
     rubros:['Comercio','Industria','Servicios','Tecnología','Salud','Educación','Construcción','Gastronomía','Agro','Otro'],
@@ -73,7 +73,10 @@ function guardar(){ REV++; if(_pend) return; _pend=true; queueMicrotask(escribir
 addEventListener('pagehide',()=>{ if(_pend) escribir(); });
 function cargar(){ let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){ return {}; } if(!raw) return {};
   try{ const o=JSON.parse(raw); if(o&&o.v===1&&Array.isArray(o.clientes)&&o.config) return {o}; }catch(e){} return {raw}; }
+const COL_ETA_V1={ET1:['#7C8AA5','#64748B'],ET2:['#5B8DEF','#0EA5E9'],ET3:['#3FA7C4','#14B8A6'],ET4:['#8B6FD6','#6366F1'],ET5:['#D68A2E','#A855F7'],ET6:['#C65F8B','#F59E0B'],ET7:['#1F8F5F','#16A34A'],ET8:['#B4483C','#DC2626']};
+const COL_USR=['#2563EB','#7C3AED','#0891B2','#D97706','#DB2777','#16A34A','#475569'], COL_USR_V1={'#3556D6':0,'#C65F8B':1,'#1F8F5F':5,'#D68A2E':3,'#8B6FD6':1,'#3FA7C4':2,'#B4483C':4};
 function preparar(o){ const b=vacio(), s=Object.assign(b,o); s.config=Object.assign(b.config,o.config); delete s._ok;
+  if(!s.config.paleta){ s.config.paleta=2; s.config.etapas.forEach(e=>{ const m=COL_ETA_V1[e.id]; if(m&&String(e.color).toUpperCase()===m[0]) e.color=m[1]; }); s.usuarios.forEach(u=>{ if(COL_USR_V1[String(u.color).toUpperCase()]!=null) u.color=COL_USR[COL_USR_V1[String(u.color).toUpperCase()]]; }); }
   ['usuarios','equipos','objetivos','clientes','contactos','oportunidades','actividades','presupuestos','eventos','archivos'].forEach(k=>{ if(!Array.isArray(s[k])) s[k]=[]; }); if(!s.seq) s.seq={}; return s; }
 function indexar(){ for(const k in IDX) IDX[k]={};
   S.clientes.forEach(x=>IDX.cli[x.id]=x); S.contactos.forEach(x=>IDX.con[x.id]=x); S.oportunidades.forEach(x=>IDX.opp[x.id]=x);
@@ -285,7 +288,7 @@ function guardarUsuario(d,id){ exigir('usuarios'); d.nombre=clean(d.nombre); if(
   if(!EMAIL.test(email)) throw bad('email','El correo no es válido.'); if(S.usuarios.some(u=>u.id!==id&&u.email===email)) throw bad('email','Ya hay un usuario con ese correo.');
   if(!ROLES[d.rol]) throw bad('rol','Elegí un rol.'); const ob=d.objetivoMensual===''||d.objetivoMensual==null?0:num(d.objetivoMensual); if(ob==null||ob<0) throw bad('objetivoMensual','El objetivo no es válido.');
   let u=id?IDX.usr[id]:null; if(u&&u.rol==='admin'&&d.rol!=='admin'&&S.usuarios.filter(x=>x.rol==='admin'&&x.activo).length<2) throw bad('rol','Tiene que quedar al menos un administrador activo.');
-  if(!u){ u={id:sig('U'),activo:true,color:['#3556D6','#C65F8B','#1F8F5F','#D68A2E','#8B6FD6','#3FA7C4','#B4483C'][S.usuarios.length%7]}; S.usuarios.push(u); }
+  if(!u){ u={id:sig('U'),activo:true,color:COL_USR[S.usuarios.length%7]}; S.usuarios.push(u); }
   Object.assign(u,{nombre:d.nombre,email,rol:d.rol,equipoId:d.equipoId||'',objetivoMensual:ob,telefono:clean(d.telefono)}); indexar(); guardar(); return u; }
 function setUsuarioActivo(id,activo,reasignarA){ exigir('usuarios'); const u=IDX.usr[id]; if(!activo){ if(u.rol==='admin'&&S.usuarios.filter(x=>x.rol==='admin'&&x.activo&&x.id!==id).length<1) throw new Error('Tiene que quedar al menos un administrador activo.');
     if(yo()&&yo().id===id) throw new Error('No podés desactivar tu propio usuario.'); const ab=S.oportunidades.filter(o=>o.responsableId===id&&o.estado==='abierta'&&o.activo!==false), pe=S.actividades.filter(a=>a.responsableId===id&&a.estado==='pendiente');

@@ -2,7 +2,7 @@
 'use strict';
 const UI={vista:'panel',arg:null,
   f:{cli:{q:'',est:'activos',rubro:'',resp:'',tag:''},opp:{q:'',est:'abierta',etapa:'',resp:''},pre:{q:'',est:'',resp:''},act:{q:'',est:'pendientes',tipo:'',resp:''},tab:{q:'',resp:''},kan:{q:'',resp:''}},
-  ord:{},pag:{},tab:{cli:'resumen',opp:'resumen'},
+  ord:{},pag:{},por:{},cap:{},_ch:{},rail:'auto',tab:{cli:'resumen',opp:'resumen',rep:'ventas',eq:'usuarios',aj:'empresa'},
   panel:{per:'mes',resp:''},equipo:{per:'6m'},rep:{per:'6m',desde:'',hasta:'',resp:''},agenda:{modo:'mes',fecha:hoy(),resp:''}};
 const ACT={},FILL={},LIVE={},CHG={},VIEWS={},AFTER={}; let _raf=0, _toast=null;
 const gp=p=>p.split('.').reduce((o,k)=>o[k],UI);
@@ -32,7 +32,7 @@ function avisoGuardado(ok){ let b=$('#guarderr'); if(ok){ if(b){ b.remove(); toa
   b.innerHTML='<div><b>No se están guardando los cambios.</b> El navegador no tiene lugar o no lo permite. Descargá un respaldo ahora para no perder lo último.</div><button class="btn sm" data-act="resp-exp">Descargar respaldo</button>'; document.body.appendChild(b); }
 let _foco=null;
 function abrir(titulo,html,o={}){ cerrar(true); _foco=document.activeElement; const ov=document.createElement('div'); ov.className='ov'; ov.id='ov';
-  ov.innerHTML=`<div class="md ${o.wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${esc(titulo)}</h2><div id="mdb">${html}</div>${o.foot?`<div class="foot">${o.foot}</div>`:''}</div>`;
+  ov.innerHTML=`<div class="md ${o.xl?'xl':o.wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${esc(titulo)}</h2><div id="mdb">${html}</div>${o.foot?`<div class="foot">${o.foot}</div>`:''}</div>`;
   ov.addEventListener('mousedown',e=>{ if(e.target===ov) cerrar(); }); document.body.appendChild(ov); document.body.classList.add('modal-on');
   const f=ov.querySelector('input:not([readonly]):not([type=checkbox]):not([type=hidden]),select,textarea'); if(f&&!o.noFocus) f.focus(); }
 function cerrar(rapido){ const o=$('#ov'); if(!o) return; o.removeAttribute('id'); if(rapido) o.remove(); else { o.classList.add('out'); setTimeout(()=>o.remove(),130); } document.body.classList.remove('modal-on'); if(_foco&&_foco.focus&&document.contains(_foco)&&!rapido) try{_foco.focus();}catch(e){} }
@@ -43,7 +43,8 @@ function ejecutar(fn,okMsg){ try{ const r=fn(); if(okMsg) toast(okMsg); refresca
 /* ---------- formularios en modal ---------- */
 function combo(n,items,val,ph){ const it=items.find(x=>String(x.v)===String(val)); return `<div class="cb" data-n="${n}"><input type="text" class="cbq" placeholder="${esc(ph||'Escribí para buscar…')}" value="${esc(it?it.t:'')}" autocomplete="off" role="combobox" aria-expanded="false"><input type="hidden" name="${n}" value="${esc(val||'')}"><div class="cbl" hidden></div></div>`; }
 const COMBOS={};
-function campoHtml(c,v){ const id='f_'+c.n, val=v==null?(c.def!=null?c.def:''):v; let inner;
+function campoHtml(c,v){ const h=campoHtml0(c,v); return c.pane?h.replace(/^<(\w+)/,'<$1 data-pane="'+c.pane+'"'):h; }
+function campoHtml0(c,v){ const id='f_'+c.n, val=v==null?(c.def!=null?c.def:''):v; let inner;
   if(c.t==='sec') return `<h3 class="sec full">${esc(c.l)}</h3>`;
   if(c.t==='html') return c.h;
   if(c.t==='check') return `<label class="field inline ${c.full?'full':''}"><input type="checkbox" name="${c.n}" id="${id}" ${val?'checked':''}> ${esc(c.l)}</label>`;
@@ -57,16 +58,18 @@ function leerForm(campos,form){ const d={}; for(const c of campos){ if(c.t==='se
     if(c.t==='num'){ if(raw===''){ d[c.n]=''; continue; } const v=num(raw); if(v==null) throw bad(c.n,'«'+c.l+'» tiene que ser un número (por ejemplo 1250,50).'); if(c.min!=null&&v<c.min) throw bad(c.n,'«'+c.l+'» no puede ser menor a '+c.min+'.'); d[c.n]=v; } else d[c.n]=raw; }
   return d; }
 function formModal(titulo,campos,vals,onSave,o={}){
-  abrir(titulo,`<form id="frm" class="frm" autocomplete="off" novalidate>${o.pre||''}${campos.map(c=>campoHtml(c,vals[c.n])).join('')}</form><div class="ferrg" id="err" role="alert"></div>`,
-    {wide:o.wide,foot:(o.foot||'')+`<button class="btn" data-act="cerrar" type="button">Cancelar</button><button class="btn pri" id="okb" type="button">${o.okText||'Guardar'}</button>`});
-  const frm=$('#frm'); const limpia=el=>{ el.removeAttribute('aria-invalid'); const s=$('#e_'+el.name); if(s) s.remove(); };
+  abrir(titulo,`<form id="frm" class="frm ${o.xl?'c3':''}" autocomplete="off" novalidate>${o.panes?`<div class="panes full" role="tablist">${o.panes.map(([k,t])=>`<button type="button" role="tab" data-act="pane" data-p="${k}">${t}</button>`).join('')}</div>`:''}${o.pre||''}${campos.map(c=>campoHtml(c,vals[c.n])).join('')}</form><div class="ferrg" id="err" role="alert"></div>`,
+    {wide:o.wide,xl:o.xl,foot:(o.foot||'')+`<button class="btn" data-act="cerrar" type="button">Cancelar</button><button class="btn pri" id="okb" type="button">${o.okText||'Guardar'}</button>`});
+  const frm=$('#frm'); if(o.panes) setPane(o.panes[0][0]); const limpia=el=>{ el.removeAttribute('aria-invalid'); const s=$('#e_'+el.name); if(s) s.remove(); };
   frm.addEventListener('input',e=>{ if(e.target.getAttribute&&e.target.getAttribute('aria-invalid')) limpia(e.target); });
   const go=()=>{ $('#err').textContent=''; frm.querySelectorAll('[aria-invalid]').forEach(limpia);
     try{ const r=onSave(leerForm(campos,frm),frm); if(r!==false) cerrar(true); }catch(err){ const el=err.campo&&frm.elements[err.campo];
-      if(el){ const vis=el.type==='hidden'?el.parentElement.querySelector('.cbq'):el; (vis||el).setAttribute('aria-invalid','true'); (vis||el).insertAdjacentHTML('afterend',`<span class="ferr" id="e_${err.campo}">${esc(err.message)}</span>`); if(vis) vis.focus(); }
+      if(el){ const pn=el.closest('[data-pane]'); if(pn) setPane(pn.dataset.pane); const vis=el.type==='hidden'?el.parentElement.querySelector('.cbq'):el; (vis||el).setAttribute('aria-invalid','true'); (vis||el).insertAdjacentHTML('afterend',`<span class="ferr" id="e_${err.campo}">${esc(err.message)}</span>`); if(vis) vis.focus(); }
       else $('#err').textContent=err.message; if(!err.campo) console.error(err); } };
   $('#okb').onclick=go; frm.addEventListener('submit',e=>{e.preventDefault();go();}); }
 
+function setPane(p){ $$('#frm [data-pane]').forEach(e=>e.classList.toggle('off',e.dataset.pane!==p)); $$('#frm .panes button').forEach(b=>{ b.classList.toggle('on',b.dataset.p===p); b.setAttribute('aria-selected',b.dataset.p===p); }); }
+ACT.pane=el=>setPane(el.dataset.p);
 /* combo con búsqueda */
 document.addEventListener('input',e=>{ const q=e.target.closest&&e.target.closest('.cbq'); if(!q) return; const cb=q.closest('.cb'), h=cb.querySelector('input[type=hidden]'); h.value=''; cbPintar(cb,q.value); });
 document.addEventListener('focusin',e=>{ const q=e.target.closest&&e.target.closest('.cbq'); if(q) cbPintar(q.closest('.cb'),q.value&&!q.closest('.cb').querySelector('input[type=hidden]').value?q.value:''); });
@@ -78,9 +81,9 @@ document.addEventListener('mousedown',e=>{ const o=e.target.closest&&e.target.cl
 
 /* ---------- eventos globales ---------- */
 document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el) return; const a=ACT[el.dataset.act]; if(!a) return; try{ a(el,e); }catch(err){ toast(err.message||'Ocurrió un problema',true); console.error(err); } });
-document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.bind){ sp(el.dataset.bind,el.type==='checkbox'?el.checked:el.value); UI.pag={}; if(FILL[UI.vista]){ cancelAnimationFrame(_raf); _raf=requestAnimationFrame(()=>FILL[UI.vista]()); } }
+document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.bind){ sp(el.dataset.bind,el.type==='checkbox'?el.checked:el.value); UI.pag={}; if(FILL[UI.vista]){ cancelAnimationFrame(_raf); _raf=requestAnimationFrame(()=>reflow(FILL[UI.vista])); } }
   if(el.dataset&&el.dataset.live&&LIVE[el.dataset.live]) LIVE[el.dataset.live](el,e); });
-document.addEventListener('change',e=>{ const el=e.target; if(el.dataset&&el.dataset.bind&&el.tagName==='SELECT'){ sp(el.dataset.bind,el.value); UI.pag={}; if(FILL[UI.vista]) FILL[UI.vista](); else refrescar(); }
+document.addEventListener('change',e=>{ const el=e.target; if(el.dataset&&el.dataset.bind&&el.tagName==='SELECT'){ sp(el.dataset.bind,el.value); UI.pag={}; if(FILL[UI.vista]) reflow(FILL[UI.vista]); else refrescar(); }
   if(el.dataset&&el.dataset.chg&&CHG[el.dataset.chg]){ try{ CHG[el.dataset.chg](el,e); }catch(err){ toast(err.message,true); } }
   if(el.dataset&&el.dataset.live&&LIVE[el.dataset.live]&&el.type==='hidden') LIVE[el.dataset.live](el,e); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ cerrar(); $$('.cbl').forEach(l=>l.hidden=true); const m=$('#side.abierta'); if(m) ACT.menu(); }
@@ -105,19 +108,36 @@ function vencTxt(f){ if(!f) return ''; const d=difDias(f,hoy()); return d<0?`<sp
 
 /* tablas ordenables y paginadas (en celular cada fila es una tarjeta) */
 const cmp=(a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a==null?'':a).localeCompare(String(b==null?'':b),'es',{numeric:true,sensitivity:'base'});
+const modoFijo=()=>matchMedia('(min-width:861px) and (min-height:600px)').matches;
 function tabla(key,cols,rows,o={}){ const st=UI.ord[key]; let L=rows; if(st){ const c=cols.find(x=>x.k===st.k); if(c&&c.v) L=[...rows].sort((a,b)=>cmp(c.v(a),c.v(b))*st.d); }
-  const per=o.por||S.config.pagina, tp=Math.max(1,Math.ceil(L.length/per)); let pg=Math.min(UI.pag[key]||1,tp); UI.pag[key]=pg; const vis=L.slice((pg-1)*per,pg*per);
+  const per=UI.por[key]||(modoFijo()?8:10), tp=Math.max(1,Math.ceil(L.length/per)); let pg=Math.min(UI.pag[key]||1,tp); UI.pag[key]=pg; const vis=L.slice((pg-1)*per,pg*per);
   if(!L.length) return o.vacio||vacioHtml('No hay resultados','Probá con otros filtros.');
   const th=cols.map(c=>`<th ${c.n?'class="n"':''} ${c.v?`aria-sort="${st&&st.k===c.k?(st.d>0?'ascending':'descending'):'none'}" data-act="ord" data-key="${key}" data-k="${c.k}" tabindex="0"`:''}>${c.t}</th>`).join('');
-  const tb=vis.map(r=>`<tr ${o.fila?`class="click" data-act="${o.fila}" data-id="${esc(r.id)}"`:''}>${cols.map(c=>`<td ${c.n?'class="n"':''} data-l="${esc(c.l!=null?c.l:c.t)}">${c.h(r)}</td>`).join('')}</tr>`).join('');
-  return `<div class="tw"><table class="tcards"><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>${paginador(key,pg,tp,L.length,per)}`; }
-function paginador(key,pg,tp,total,per){ if(tp<=1) return `<div class="pag"><span>${total} resultado${total===1?'':'s'}</span></div>`; const a=(pg-1)*per+1, b=Math.min(total,pg*per); const nums=[]; for(let i=1;i<=tp;i++) if(i===1||i===tp||Math.abs(i-pg)<=1) nums.push(i); else if(nums[nums.length-1]!=='…') nums.push('…');
+  const tb=vis.map(r=>`<tr data-it ${o.fila?`class="click" data-act="${o.fila}" data-id="${esc(r.id)}"`:''}>${cols.map(c=>`<td ${c.n?'class="n"':''} data-l="${esc(c.l!=null?c.l:c.t)}">${c.h(r)}</td>`).join('')}</tr>`).join('');
+  return `<div class="fitbox" data-fit="${key}"><div class="fitin"><div class="tw"><table class="tcards"><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>${paginador(key,pg,tp,L.length,per)}</div></div>`; }
+/* lista paginada que se adapta al alto disponible (ul, ol o div) */
+function fitList(key,items,o={}){ if(!items.length) return o.vacio||vacioHtml('Sin elementos'); const per=UI.por[key]||o.def||(modoFijo()?5:10), tp=Math.max(1,Math.ceil(items.length/per)); let pg=Math.min(UI.pag[key]||1,tp); UI.pag[key]=pg;
+  const vis=items.slice((pg-1)*per,pg*per).map(h=>h.replace(/^<(\w+)/,'<$1 data-it')), tag=o.tag||'ul';
+  return `<div class="fitbox" data-fit="${key}"><div class="fitin"><${tag} class="${o.cls||'lista'}">${vis.join('')}</${tag}>${paginador(key,pg,tp,items.length,per,o.compact)}</div></div>`; }
+function paginador(key,pg,tp,total,per,compact){ if(compact) return tp<=1?'<div class="pag c"></div>':`<div class="pag c"><button class="btn sm" data-act="pag" data-key="${key}" data-p="${pg-1}" ${pg<=1?'disabled':''} aria-label="Anterior">‹</button><span>${pg}/${tp}</span><button class="btn sm" data-act="pag" data-key="${key}" data-p="${pg+1}" ${pg>=tp?'disabled':''} aria-label="Siguiente">›</button></div>`;
+  if(tp<=1) return `<div class="pag"><span>${total} resultado${total===1?'':'s'}</span></div>`; const a=(pg-1)*per+1, b=Math.min(total,pg*per); const nums=[]; for(let i=1;i<=tp;i++) if(i===1||i===tp||Math.abs(i-pg)<=1) nums.push(i); else if(nums[nums.length-1]!=='…') nums.push('…');
   return `<div class="pag"><span>${a}–${b} de ${total}</span><div class="pg"><button class="btn sm" data-act="pag" data-key="${key}" data-p="${pg-1}" ${pg<=1?'disabled':''} aria-label="Página anterior">‹</button>${nums.map(n=>n==='…'?'<span class="dots">…</span>':`<button class="btn sm ${n===pg?'pri':''}" data-act="pag" data-key="${key}" data-p="${n}" ${n===pg?'aria-current="page"':''}>${n}</button>`).join('')}<button class="btn sm" data-act="pag" data-key="${key}" data-p="${pg+1}" ${pg>=tp?'disabled':''} aria-label="Página siguiente">›</button></div></div>`; }
-ACT.ord=el=>{ const k=el.dataset.key, c=el.dataset.k, s=UI.ord[k]; UI.ord[k]=s&&s.k===c?{k:c,d:-s.d}:{k:c,d:1}; (FILL[UI.vista]||refrescar)(); };
-ACT.pag=el=>{ UI.pag[el.dataset.key]=+el.dataset.p; (FILL[UI.vista]||refrescar)(); const v=$('#view'); if(v) window.scrollTo({top:Math.max(0,v.offsetTop-60)}); };
+/* mide el espacio real de cada contenedor y calcula cuántos elementos entran sin barra de desplazamiento */
+function ajustar(){ if(!modoFijo()) return false; let cambio=false;
+  $$('.fitbox').forEach(c=>{ const key=c.dataset.fit, inn=c.firstElementChild, its=$$('[data-it]',inn); if(!its.length||!c.clientHeight) return; const alt=its.map(e=>e.offsetHeight), mx=Math.max(...alt), gap=parseFloat(getComputedStyle(its[0].parentElement).rowGap)||0;
+    const usado=inn.offsetHeight-(alt.reduce((x,y)=>x+y,0)+gap*(its.length-1)); let n=Math.max(1,Math.floor((c.clientHeight-usado-2+gap)/(mx+gap))); const cur=UI.por[key];
+    if(inn.offsetHeight>c.clientHeight+1){ if(cur!=null&&n>=cur) n=Math.max(1,cur-1); UI.cap[key]=n; } else if(cur!=null&&UI.cap[key]!=null) n=Math.min(n,UI.cap[key]);
+    if(cur!==n){ UI.por[key]=n; cambio=true; } });
+  return cambio; }
+function chartBox(id,fn,cls){ UI._ch[id]=fn; return `<div class="cbody ${cls||''}" data-chart="${id}"></div>`; }
+function pintarCharts(){ $$('[data-chart]').forEach(e=>{ const f=UI._ch[e.dataset.chart]; if(f&&e.clientWidth>40) e.innerHTML=f(Math.round(e.clientWidth),Math.max(120,Math.round(e.clientHeight))); }); }
+function reflow(fn){ fn(); pintarCharts(); let n=0; while(n++<5&&ajustar()){ fn(); pintarCharts(); } }
+let _rz=0; addEventListener('resize',()=>{ clearTimeout(_rz); _rz=setTimeout(()=>{ UI.cap={}; UI.por={}; if(typeof S!=='undefined'&&S&&!$('#ov')&&typeof refrescar==='function') refrescar(); },180); });
+ACT.ord=el=>{ const k=el.dataset.key, c=el.dataset.k, s=UI.ord[k]; UI.ord[k]=s&&s.k===c?{k:c,d:-s.d}:{k:c,d:1}; FILL[UI.vista]?reflow(FILL[UI.vista]):refrescar(); };
+ACT.pag=el=>{ UI.pag[el.dataset.key]=+el.dataset.p; FILL[UI.vista]?reflow(FILL[UI.vista]):refrescar(); };
 
 /* ---------- gráficos SVG ---------- */
-function chartBars(labels,series,o={}){ const W=o.w||640,H=o.h||220,pl=44,pr=8,pt=12,pb=28, iw=W-pl-pr, ih=H-pt-pb; const mx=Math.max(1,...series.flatMap(s=>s.vals))*1.08; const f=o.fmt||moneyK;
+function chartBars(labels,series,o={}){ const W=o.w||640,H=(o.h||220)-(series.length>1?26:0),pl=44,pr=8,pt=12,pb=28, iw=W-pl-pr, ih=H-pt-pb; const mx=Math.max(1,...series.flatMap(s=>s.vals))*1.08; const f=o.fmt||moneyK;
   const gw=iw/labels.length, bw=Math.min(34,(gw*.72)/series.length); let g=''; for(let i=0;i<=4;i++){ const y=pt+ih-ih*i/4; g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" class="gl"/><text x="${pl-6}" y="${y+4}" class="gt" text-anchor="end">${f(mx*i/4)}</text>`; }
   let b=''; labels.forEach((l,i)=>{ const cx=pl+gw*i+gw/2; series.forEach((s,j)=>{ const v=s.vals[i], h=ih*v/mx, x=cx-(bw*series.length)/2+j*bw; b+=`<rect x="${x+1}" y="${pt+ih-h}" width="${bw-2}" height="${Math.max(h,v>0?1.5:0)}" rx="3" fill="${s.color}"><title>${esc(s.name)} · ${esc(l)}: ${esc(f(v))}</title></rect>`; }); b+=`<text x="${cx}" y="${H-9}" class="gt" text-anchor="middle">${esc(l)}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(o.aria||'Gráfico de barras')}">${g}${b}</svg>${series.length>1?`<div class="leg">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`:''}`; }
@@ -125,7 +145,9 @@ function chartLine(labels,vals,o={}){ const W=o.w||640,H=o.h||200,pl=40,pr=14,pt
   let g=''; for(let i=0;i<=4;i++){ const yy=pt+ih-ih*i/4; g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" class="gl"/><text x="${pl-6}" y="${yy+4}" class="gt" text-anchor="end">${f(mx*i/4)}</text>`; }
   const pts=vals.map((v,i)=>[x(i),y(v)]), d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '); const area=pts.length>1?d+` L${pts[pts.length-1][0]} ${pt+ih} L${pts[0][0]} ${pt+ih}Z`:'';
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(o.aria||'Gráfico de línea')}">${g}${area?`<path d="${area}" class="ar"/>`:''}<path d="${d}" class="ln"/>${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" class="pt"><title>${esc(labels[i])}: ${esc(f(vals[i]))}</title></circle>`).join('')}${labels.map((l,i)=>`<text x="${x(i)}" y="${H-9}" class="gt" text-anchor="middle">${esc(l)}</text>`).join('')}</svg>`; }
-function hbars(items,o={}){ const mx=Math.max(1,...items.map(i=>i.v)); const f=o.fmt||(v=>fmt(v)); if(!items.length) return vacioHtml('Sin datos en este período'); return `<div class="hbs">${items.map(i=>`<div class="hb"><span class="hl" title="${esc(i.l)}">${i.html||esc(i.l)}</span><span class="hbar"><i style="width:${Math.max(2,i.v/mx*100)}%;background:${i.color||'var(--accent)'}"></i></span><span class="hv">${esc(i.txt!=null?i.txt:f(i.v))}</span></div>`).join('')}</div>`; }
+function hbars(items,o={}){ const mx=Math.max(1,...items.map(i=>i.v)); const f=o.fmt||(v=>fmt(v)); if(!items.length) return vacioHtml('Sin datos en este período');
+  const row=i=>`<div class="hb"><span class="hl" title="${esc(i.l)}">${i.html||esc(i.l)}</span><span class="hbar"><i style="width:${Math.max(2,i.v/mx*100)}%;background:${i.color||'var(--accent)'}"></i></span><span class="hv">${esc(i.txt!=null?i.txt:f(i.v))}</span></div>`;
+  return o.fit?fitList(o.fit,items.map(row),{tag:'div',cls:'hbs'}):`<div class="hbs">${items.map(row).join('')}</div>`; }
 
 /* ---------- exportación: CSV y Excel (.xlsx real) ---------- */
 function bajar(nombre,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }

@@ -16,8 +16,14 @@ Es un proyecto **nuevo e independiente**; tomó como referencia técnica a Gesti
 | Estado | Un objeto `S` en `localStorage`, versionado | Igual (`trato_crm_v1`), con índices por id, escritura diferida y aviso si el navegador no puede guardar |
 | UI | Delegación de eventos `data-act`, modales, toasts, formulario generador | Igual, ampliado con combobox con búsqueda, tablas ordenables/paginadas, gráficos SVG propios |
 | Documentación visual | `design.md` | Variables CSS, tema claro/oscuro/automático, tarjetas de tabla en celular |
-| Identidad | Verde, caja y ventas | Azul cobalto sobre marino, orientado a la gestión comercial |
+| Identidad | Verde, caja y ventas | Azul eléctrico `#2563EB` como color base (paleta derivada: marino para el menú, celestes para fondos y estados), orientado a la gestión comercial |
 | PWA | sí | sí (offline si se sirve por https) |
+
+## Diseño de pantalla (versión 2)
+- **Sin barras de desplazamiento** en computadoras y tablets horizontales: cada pantalla entra completa en la ventana. Las listas, tablas, columnas del embudo y gráficos miden el espacio disponible y **se paginan solos** según el alto de la pantalla (se recalcula al cambiar el tamaño). Las secciones largas (reportes, equipo, ajustes, fichas) se dividen en pestañas. En celulares el contenido se apila y se desliza con el dedo, porque no hay otra forma de mostrarlo.
+- **Embudo**: cada etapa tiene su propio color (encabezado sólido, fondo teñido, borde y tarjetas del mismo tono), contador grande, total y probabilidad. El menú lateral se contrae solo en esta pantalla para dar más ancho a las 8 columnas.
+- **Botones**: la acción principal de cada pantalla (azul con relieve) y «Marcar ganada» (verde) resaltan; el resto queda sobrio.
+- Formularios largos usan 3 columnas o pasos (el presupuesto tiene «Datos / Renglones / Condiciones»).
 
 ## Estructura
 ```
@@ -56,4 +62,4 @@ tests/                Pruebas automáticas de punta a punta (Playwright)
 - Los recordatorios no llegan si la app está cerrada.
 
 ## Pruebas
-Con un servidor estático en el puerto 8765 (`python3 -m http.server 8765`): `python3 tests/e2e.py` (circuito comercial completo, validaciones, permisos, persistencia, exportación) y `python3 tests/e2e2.py` (listas, filtros, drag & drop, agenda, equipo, ajustes, respaldo, adjuntos, móvil). Requieren `pip install playwright`.
+Con un servidor estático en el puerto 8765 (`python3 -m http.server 8765`): `python3 tests/e2e.py` (circuito comercial completo, validaciones, permisos, persistencia, exportación) y `python3 tests/fit.py` (ninguna pantalla necesita barra de desplazamiento en 4 tamaños de ventana, incluidas todas las pestañas) y `python3 tests/e2e2.py` (listas, filtros, drag & drop, agenda, equipo, ajustes, respaldo, adjuntos, móvil). Requieren `pip install playwright`.

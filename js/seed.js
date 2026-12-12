@@ -5,7 +5,7 @@ function datosDemo(){
   let sd=7; const rnd=()=>{ sd|=0; sd=sd+0x6D2B79F5|0; let t=Math.imul(sd^sd>>>15,1|sd); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
   const pick=a=>a[Math.floor(rnd()*a.length)], ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)), H=hoy(), D=n=>addDias(H,n);
   const U=[['Laura Benítez','admin','',0],['Martín Quiroga','gerente','Q1',0],['Sofía Aguirre','vendedor','Q1',9000000],['Diego Romero','vendedor','Q1',8000000],['Camila Ledesma','vendedor','Q2',6500000],['Nicolás Paz','vendedor','Q2',5500000]];
-  const col=['#3556D6','#C65F8B','#1F8F5F','#D68A2E','#8B6FD6','#3FA7C4'];
+  const col=COL_USR;
   S.equipos=[{id:sig('Q'),nombre:'Cuentas corporativas',liderId:'U2'},{id:sig('Q'),nombre:'Pymes y comercios',liderId:'U5'}];
   U.forEach((u,i)=>S.usuarios.push({id:sig('U'),nombre:u[0],email:u[0].split(' ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'@andinasoluciones.com.ar',rol:u[1],equipoId:u[2],objetivoMensual:u[3],activo:true,color:col[i],telefono:'11 4'+ri(100,999)+' '+ri(1000,9999)}));
   indexar(); const vend=['U3','U4','U5','U6'];
